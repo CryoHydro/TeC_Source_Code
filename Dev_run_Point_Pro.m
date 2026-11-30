@@ -213,6 +213,12 @@ disp(['Simulation period: ' datestr(dateRun.start) ' to ' datestr(dateRun.end)])
 %For OPT_Forcing = 2 bring in the forcing data for the correct point, it
 %should already be downscaled to the correct elevation
 
+if CONFIG_vals.forc_function == "forcing_station_lapse"
+    CONFIG_vals.OPT_Forcing=1;
+elseif CONFIG_vals.forc_function == "forcing_gridded"
+    CONFIG_vals.OPT_Forcing=2;
+end
+
 NN = size(dateRun.list,1);%%% time Step
 Date = dateRun.list;
 
@@ -323,15 +329,15 @@ if CONFIG_vals.OPT_Forcing == 1
 
 elseif CONFIG_vals.OPT_Forcing == 2
 
-    switch POI.TYPE{loc}
-        case 'POI'
-            forc_folder = 'POIs';
-        case 'CLUSTER'
-            forc_folder = 'Clusters';
-    end 
+%     switch POI.TYPE{loc}
+%         case 'POI'
+%             forc_folder = 'POIs';
+%         case 'CLUSTER'
+%             forc_folder = 'Clusters';
+%     end 
 
-    Directories.forc_meteo = [Directories.forc '/' forc_folder '/biasCorrected/'];
-    Directories.forc_meteoOD = [Directories.forc '/' forc_folder '/downscaled/'];
+    %Directories.forc_meteo = [Directories.forc '/biasCorrected/'];
+    %Directories.forc_meteoOD = [Directories.forc '/downscaled/'];
 
     %Load table of data for given point
     %This is for Tom type data
