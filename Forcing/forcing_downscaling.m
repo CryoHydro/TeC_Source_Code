@@ -81,6 +81,7 @@ switch mode
         cfg.VarOut = {'Ta','RH','Pr','Ws','Swin','N','Pre'}; % output field names corresponding to VarNames
         cfg.FullNames = {'Air Temperature','Relative Humidity','Precipitation','Wind Speed','Shortwave Radiation','Longwave Radiation','Air Pressure'}; % display names corresponding to VarNames
 
+        cfg.nCpus = 3; % number of cores to run on
         cfg.dsLats = []; %: grid latitudes
         cfg.dsLons = []; %: grid longitudes
         cfg.dsZs = []; %: grid elevations
