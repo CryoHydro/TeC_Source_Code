@@ -90,7 +90,7 @@ Directories.Optpar = [site_name '/Parameters/Options_and_NoVegParams.xlsx'];
 Directories.VPAR = [site_name,'/Parameters/VPAR_T.xlsx'];
 
 % Preprocessing information
-Directories.PreProc = [site_name '/Grids/' CONFIG_vals.PreProc_folder '/']; 
+Directories.PreProc = [site_name '/GeoData/' CONFIG_vals.PreProc_folder '/']; 
 dtm_file = CONFIG_vals.dtm_file;
 
 % Sub-path points of interest for discharge and multipoints
@@ -142,7 +142,7 @@ disp('Directories and folders done')
 
 % Points of interest
 %--------------------------------------------------------------------------
-POI = readtable([site_name,'/Multipoint/' site_name '_POINTS.csv']); %import table with points info
+POI = readtable([site_name,'/Clusters/' site_name '_POINTS.csv']); %import table with points info
 UTM_zone = CONFIG_vals.UTM_zone;
 
 %PLEASE NOTE: ELEV as taken in within this file and H_DEB, are those

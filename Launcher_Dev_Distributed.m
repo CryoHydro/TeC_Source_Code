@@ -200,13 +200,13 @@ Directories.PreProc = [fullfile(Site_Dir,'Grids',CONFIG_vals.PreProc_folder) fil
 dtm_file = CONFIG_vals.dtm_file;
 
 % Sub-path points of interest for discharge and multipoints
-Directories.Points = fullfile(Site_Dir,'Multipoint',[site_name '_POINTS.csv']); % Table of points, can be POI, CLUSTER or both
+Directories.Points = fullfile(Site_Dir,'Clusters',[site_name '_POINTS.csv']); % Table of points, can be POI, CLUSTER or both
 %Directories.POIs = [Directories.PreProc 'POI_' erase(dtm_file,'.mat') '.txt']; % POI_dtm_<Site>_<res>m.txt from the preprocessing (next to the dtm)
 %Directories.Multi = [site_name '/Multipoint/' site_name '_MultiPoints.txt']; %
 
 % Dependencies
 addpath(genpath(fullfile(REPO_Dir,'Functions'))); % Where are distributed model set-up files (needed ? yes to load dtm)
-addpath(genpath(fullfile(Site_Dir,'Grids'))); % Where are distributed model set-up files (needed ? yes to load dtm)
+addpath(genpath(fullfile(Site_Dir,'GeoData'))); % Where are distributed model set-up files (needed ? yes to load dtm)
 addpath(genpath(fullfile(Site_Dir,'Forcing'))); % Site forcing files and user forcing functions
 addpath(genpath(fullfile(REPO_Dir,'T&C_Code'))); % T&C source code
 addpath(fullfile(REPO_Dir,'Forcing')); % Forcing steps common to all forcing options (forcing_*.m)
