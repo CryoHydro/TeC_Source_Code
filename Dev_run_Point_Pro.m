@@ -230,7 +230,7 @@ zatm_hourly_on = 0;
 %Calculate or load forcing for the specific point
 % --------------------------------------------------------------------
 %Cooling params
-OPT_Decouple = CONFIG_vals.OPT_Decouple; % Glacier cooling effect on air temperature: 0 = off, 1 = Shaw et al. (2025),
+OPT_Decouple = OPT_PARAM_vals.OPT_Decouple; % Glacier cooling effect on air temperature: 0 = off, 1 = Shaw et al. (2025),
 % 2 = bias TmodB, 3 = bias TmodB and multiplier TmodM (TmodB, TmodM in Options_and_NoVegParams.xlsx); all over clean ice only
 if OPT_Decouple ==1
     FPL = mm.FPL;

@@ -20,10 +20,10 @@ This code launches the Point Scale version of TC model.
 %% SITE SETUP
 %==========================================================================
 
-site_num_list = [1 2 3 4 5 6]; %Please number sequentially
-site_name_list = {'Shallap' 'Torre_Orsina' 'Hybas_Lvl7_Catchment_2070497830' 'Hybas_Lvl7_Catchment_2070497840' 'Pasterze' 'Kyzylsu'};
+site_num_list = [1 2 3 4]; %Please number sequentially
+site_name_list = {'Shallap' 'Torre_Orsina' 'Pasterze' 'Kyzylsu'};
 num_sites = size(site_num_list,2);
-site_num = 5; %Choose site to run, this then selects the correct site directories
+site_num = 1; %Choose site to run, this then selects the correct site directories
 site_name = site_name_list{site_num};
 
 % Choose point or multipoint
@@ -488,15 +488,14 @@ elseif OPT_Forcing == 2
 end
 
 %Tmod parameters
-OPT_Tmod = OPT_PARAM_vals.OPT_Tmod;
-if OPT_Tmod == 0 %No Tmod applied
+OPT_Decouple = OPT_PARAM_vals.OPT_Decouple;
+if OPT_Decouple == 0 || OPT_Decouple == 1 %No Tmod applied or using Cooling method
     Meteo_Params.TmodB = 0;
-elseif OPT_Tmod == 1 %Simple bias correction
+elseif OPT_Decouple == 2 %Simple bias correction
     Meteo_Params.TmodB = OPT_PARAM_vals.TmodB; %Tmod bias (positive reduces temperature over ice)
-elseif OPT_Tmod == 2 %Uses a relationship with optional bias correction 
+elseif OPT_Decouple == 3 %Uses a relationship with optional bias correction 
     Meteo_Params.TmodB = OPT_PARAM_vals.TmodB; %Tmod bias (positive reduces temperature over ice)
     Meteo_Params.TmodM = OPT_PARAM_vals.TmodM; %Tmod multiplier
-    Meteo_Params.TmodC = OPT_PARAM_vals.TmodC; %Tmod coefficent
 end
 
 

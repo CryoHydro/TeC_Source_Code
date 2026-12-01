@@ -70,8 +70,8 @@ clc; clear;
 %   export TC_ROOT_DIR=/path/to/TC_setups
 %   export TC_SITE_NAME=Kyzylsu
 
-Root_Dir  = 'PATH_TO_REPO\TeC_Source_Code\Case_study'; % Working directory (folder of the site folders)
-site_name = 'Sitename';    % Site folder name. Case_study: {'Kyzylsu','Pasterze','Shallap','Torre_Orsina'}
+Root_Dir  = 'B:\group\pelligrp\Project_folders\MountainWater\Tethys_Chloris\Workflow_dev\Scripts\Cat\TeC_Source_Code\Case_study'; % Working directory (folder of the site folders)
+site_name = 'Pasterze';    % Site folder name. Case_study: {'Kyzylsu','Pasterze','Shallap','Torre_Orsina'}
 
 % Values from the job script, if given there (getenv returns '' when a variable is not set)
 if ~isempty(getenv('TC_ROOT_DIR'));  Root_Dir  = getenv('TC_ROOT_DIR');  end
@@ -158,7 +158,8 @@ OPT_Veg_Param = CONFIG_vals.OPT_Veg_Param; % Choose if vegetation parameters (fo
 % dtm_file. Note for 2 you still need the table to read the Veg_type names
 % but the values are not used.
 
-OPT_Decouple = CONFIG_vals.OPT_Decouple; % Glacier cooling effect on air temperature: 0 = off, 1 = Shaw et al. (2025),
+%Now in OPT_PARAM_vals
+%OPT_Decouple = CONFIG_vals.OPT_Decouple; % Glacier cooling effect on air temperature: 0 = off, 1 = Shaw et al. (2025),
 % 2 = bias TmodB, 3 = bias TmodB and multiplier TmodM (TmodB, TmodM in Options_and_NoVegParams.xlsx); all over clean ice only
 
 %% 3. DIRECTORIES
@@ -196,7 +197,7 @@ Directories.Optpar = fullfile(Site_Dir,'Parameters','Options_and_NoVegParams.xls
 Directories.VPAR = fullfile(Site_Dir,'Parameters','VPAR_T.xlsx');
 
 % Preprocessing information
-Directories.PreProc = [fullfile(Site_Dir,'Grids',CONFIG_vals.PreProc_folder) filesep]; % ends with a separator
+Directories.PreProc = [fullfile(Site_Dir,'GeoData',CONFIG_vals.PreProc_folder) filesep]; % ends with a separator
 dtm_file = CONFIG_vals.dtm_file;
 
 % Sub-path points of interest for discharge and multipoints
