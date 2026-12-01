@@ -20,10 +20,10 @@ This code launches the Point Scale version of TC model.
 %% SITE SETUP
 %==========================================================================
 
-site_num_list = [1 2 3 4 5 6]; %Please number sequentially
-site_name_list = {'Shallap' 'Torre_Orsina' 'Hybas_Lvl7_Catchment_2070497830' 'Hybas_Lvl7_Catchment_2070497840' 'Pasterze' 'Kyzylsu'};
+site_num_list = [1 2 3 4]; %Please number sequentially
+site_name_list = {'Shallap' 'Torre_Orsina' 'Pasterze' 'Kyzylsu'};
 num_sites = size(site_num_list,2);
-site_num = 6; %Choose site to run, this then selects the correct site directories
+site_num = 1; %Choose site to run, this then selects the correct site directories
 site_name = site_name_list{site_num};
 
 % Choose point or multipoint
@@ -31,7 +31,7 @@ site_name = site_name_list{site_num};
 IniCond.mode = "point";
 
 % if point mode, then select the point
-selected_ID = 3; %(only if running on laptop, SLURM can be used to state when using HPC) 
+selected_ID = 5; %(only if running on laptop, SLURM can be used to state when using HPC) 
 
 %===================================================
 %% Load config info
@@ -43,7 +43,7 @@ selected_ID = 3; %(only if running on laptop, SLURM can be used to state when us
 %   export TC_CONFIG=Kyzylsu/Parameters/Site_Config_Run03.m
 Directories.config = getenv('TC_CONFIG');
 if isempty(Directories.config)
-    Directories.config = [site_name '/Parameters/Site_Config_TC.m'];
+    Directories.config = ['Case_study/' site_name '/Parameters/Site_Config_TC.m'];
 end
 if ~isfile(Directories.config); error('Config file not found: %s', Directories.config); end
 fprintf('Config file: %s\n', Directories.config);
@@ -56,8 +56,13 @@ IniCond.SITE = site_name;
 %%======================================================================
 % Model structure choices
 %========================================================================
+%Choose type of forcing, 1= from AWS which is distributed, 2= fully gridded
+if CONFIG_vals.forc_function == "forcing_station_lapse"
+    OPT_Forcing=1;
+elseif CONFIG_vals.forc_function == "forcing_gridded"
+    OPT_Forcing=2;
+end
 
-OPT_Forcing = CONFIG_vals.OPT_Forcing; %Choose type of forcing, 1= from AWS which is distributed, 2= fully gridded
 OPT_Veg_Param = CONFIG_vals.OPT_Veg_Param; %Choose if vegetation parameters (for Ccrown, Cwat, Crock, Curb, Cbare) are one value per landcover type (1), or gridded and variable per landcover (2). 
 %For 1 change the values in VPAR_T directly, for 2 provide the grids in the
 %dtm_file. Note for 2 you still need the table to read the Veg_type names
@@ -72,7 +77,7 @@ OPT_Veg_Param = CONFIG_vals.OPT_Veg_Param; %Choose if vegetation parameters (for
 Directories.save = ['Outputs/PointScale/' IniCond.run_folder '/'];  %Do we make this site specific?
 
 % Sub-path for forcings
-Directories.forc = [site_name '/Forcing']; 
+Directories.forc = ['Case_study/' site_name '/Forcing']; 
 
 if OPT_Forcing == 1
     Directories.forc_meteo = [Directories.forc '/' CONFIG_vals.forc_meteo_file]; meteo_name = CONFIG_vals.forc_meteo_name;
@@ -85,12 +90,12 @@ elseif OPT_Forcing == 2
 end
 
 % Parameters
-Directories.Vegpar = [site_name '/Parameters/Parameters_TC.xlsx']; 
-Directories.Optpar = [site_name '/Parameters/Options_and_NoVegParams.xlsx'];
-Directories.VPAR = [site_name,'/Parameters/VPAR_T.xlsx'];
+Directories.Vegpar = ['Case_study/' site_name '/Parameters/Parameters_TC.xlsx']; 
+Directories.Optpar = ['Case_study/' site_name '/Parameters/Options_and_NoVegParams.xlsx'];
+Directories.VPAR = ['Case_study/' site_name,'/Parameters/VPAR_T.xlsx'];
 
 % Preprocessing information
-Directories.PreProc = [site_name '/Grids/' CONFIG_vals.PreProc_folder '/']; 
+Directories.PreProc = ['Case_study/' site_name '/GeoData/' CONFIG_vals.PreProc_folder '/']; 
 dtm_file = CONFIG_vals.dtm_file;
 
 % Sub-path points of interest for discharge and multipoints
@@ -99,7 +104,7 @@ dtm_file = CONFIG_vals.dtm_file;
 
 % Dependencies
 addpath(genpath('Functions')); %Location of additional functions
-addpath(genpath([site_name '/Forcing'])); % Add path to Ca_Data
+addpath(genpath(['Case_study/' site_name '/Forcing'])); % Add path to Ca_Data
 %addpath(genpath([site_name '/Preprocessing/OUTPUTS'])); % Where are distributed model set-up files 
 addpath(genpath('T&C_Code')); %T&C source code 
 addpath(genpath('Outputs'));
@@ -142,7 +147,7 @@ disp('Directories and folders done')
 
 % Points of interest
 %--------------------------------------------------------------------------
-POI = readtable([site_name,'/Multipoint/' site_name '_POINTS.csv']); %import table with points info
+POI = readtable(['Case_study/' site_name '/Clusters/' site_name '_POINTS.csv']); %import table with points info
 UTM_zone = CONFIG_vals.UTM_zone;
 
 %PLEASE NOTE: ELEV as taken in within this file and H_DEB, are those
@@ -410,9 +415,16 @@ writetable(CONFIG_s,[Directories.save '3_Parameters/' 'CONFIG.xlsx']);
 %-----------------------------------------------------------------
 % 4. Carbon
 %-------------------------------------------------------------------------
-
-load('Ca_Data.mat');
-d1 = find(abs(Date_CO2-datenum(Date(1)))<1/36);d2 = find(abs(Date_CO2-datenum(Date(end)))<1/36);
+if exist('Ca_Data.mat','file')==2
+    load('Ca_Data.mat');
+elseif exist([site_name '_Ca_Data.mat'],'file')==2
+    load([site_name '_Ca_Data.mat']); % TOM's FILE NAMING HAS SITE IN IT - PROVIDED BY THE PRE_PROCESSING SCRIPTS AT STEP 3
+else
+    disp("Ca Data file missing!")
+    return
+end
+d1 = find(abs(Date_CO2-datenum(Date(1)))<1/36);
+d2 = find(abs(Date_CO2-datenum(Date(end)))<1/36);
 Ca=Ca(d1:d2);
 clear d1 d2 Date_CO2 id_df
 Oa = 210000;% Intercellular Partial Pressure Oxygen [umolO2/mol] -
@@ -476,15 +488,14 @@ elseif OPT_Forcing == 2
 end
 
 %Tmod parameters
-OPT_Tmod = OPT_PARAM_vals.OPT_Tmod;
-if OPT_Tmod == 0 %No Tmod applied
+OPT_Decouple = OPT_PARAM_vals.OPT_Decouple;
+if OPT_Decouple == 0 || OPT_Decouple == 1 %No Tmod applied or using Cooling method
     Meteo_Params.TmodB = 0;
-elseif OPT_Tmod == 1 %Simple bias correction
+elseif OPT_Decouple == 2 %Simple bias correction
     Meteo_Params.TmodB = OPT_PARAM_vals.TmodB; %Tmod bias (positive reduces temperature over ice)
-elseif OPT_Tmod == 2 %Uses a relationship with optional bias correction 
+elseif OPT_Decouple == 3 %Uses a relationship with optional bias correction 
     Meteo_Params.TmodB = OPT_PARAM_vals.TmodB; %Tmod bias (positive reduces temperature over ice)
     Meteo_Params.TmodM = OPT_PARAM_vals.TmodM; %Tmod multiplier
-    Meteo_Params.TmodC = OPT_PARAM_vals.TmodC; %Tmod coefficent
 end
 
 
