@@ -1,6 +1,7 @@
 %% SITE CONFIGURATION - Pasterze
 % Read by Launcher_Dev_Distributed.m with run(); defines the structure CONFIG_vals.
 % Empty values ([]) mean "not set".
+% Found by the launcher at <Site_Dir>/Parameters/Site_Config_TC.m (Site_Dir = site folder).
 % On the HPC, another config file can be used without editing the launcher:
 %   export TC_CONFIG=Kyzylsu/Parameters/<other_config>.m   (in the job script, before matlab)
 
