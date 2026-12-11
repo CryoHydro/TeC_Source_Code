@@ -6,8 +6,8 @@
 %==========================================================================
 % Section                                           Lines
 %--------------------------------------------------------------------------
-%  1. SITE SETUP                                    60-89       Root_Dir and site_name (launcher or job script)
-%  2. CONFIGURATION                                 90-163      Site_Config file (or TC_CONFIG), REPO_Dir
+%  1. SITE SETUP                                    60-89       Site_Dir = site folder (launcher or job script)
+%  2. CONFIGURATION                                 90-163      Site_Config file (or TC_CONFIG), site_name, REPO_Dir
 %      2.1   Model structure choices                131-163     forc_function, OPT_Veg_Param, OPT_Decouple
 %  3. DIRECTORIES                                   164-235     paths (from Site_Dir, REPO_Dir), run dates, restart
 %  4. OUTPUT FOLDERS                                236-251
@@ -59,31 +59,30 @@ clc; clear;
 
 %% 1. SITE SETUP
 %==========================================================================
-% Two settings, given here OR in the HPC job script (the job script wins):
-%   Root_Dir  : working directory, the folder that contains the site folders
-%   site_name : name of the site folder inside Root_Dir
-% The site folder <Root_Dir>/<site_name> must contain Parameters/, Grids/, Forcing/
-% (and Multipoint/ for multipoint runs). Everything else is set in the config file
-% <site folder>/Parameters/Site_Config_TC.m.
+% One setting, given here OR in the HPC job script (the job script wins):
+%   Site_Dir : working directory = the site folder, which contains the inputs
+%              Parameters/, GeoData/, Forcing/ (and Clusters/ for multipoint runs)
+% The folder name can be anything (e.g. Pasterze_250m): the site name (site_name) is
+% read from CONFIG_vals.Site_name in <Site_Dir>/Parameters/Site_Config_TC.m (section 2).
 %
 % In an HPC job script (bash), before starting matlab:
-%   export TC_ROOT_DIR=/path/to/TC_setups
-%   export TC_SITE_NAME=Kyzylsu
+%   export TC_SITE_DIR=/path/to/TC_setups/Kyzylsu
 
-Root_Dir  = 'B:\group\pelligrp\Project_folders\MountainWater\Tethys_Chloris\Workflow_dev\Scripts\Cat\TeC_Source_Code\Case_study'; % Working directory (folder of the site folders)
-site_name = 'Pasterze';    % Site folder name. Case_study: {'Kyzylsu','Pasterze','Shallap','Torre_Orsina'}
+Site_Dir = 'B:\group\pelligrp\Project_folders\MountainWater\Tethys_Chloris\Workflow_dev\Scripts\Cat\TeC_Source_Code\Case_study\Pasterze'; % Working directory (site folder)
 
-% Values from the job script, if given there (getenv returns '' when a variable is not set)
-if ~isempty(getenv('TC_ROOT_DIR'));  Root_Dir  = getenv('TC_ROOT_DIR');  end
-if ~isempty(getenv('TC_SITE_NAME')); site_name = getenv('TC_SITE_NAME'); end
+% Value from the job script, if given there (getenv returns '' when a variable is not set)
+if ~isempty(getenv('TC_SITE_DIR')); Site_Dir = getenv('TC_SITE_DIR'); end
 
-% Site folder: all site inputs are read from here 
-Site_Dir = fullfile(Root_Dir, site_name);
+% Former job-script variables (before Site_Dir): stop with a clear message
+if ~isempty(getenv('TC_ROOT_DIR')) || ~isempty(getenv('TC_SITE_NAME'))
+    error(['TC_ROOT_DIR and TC_SITE_NAME are no longer used: set TC_SITE_DIR to the site folder ' ...
+           '(e.g. export TC_SITE_DIR=$TC_ROOT_DIR/$TC_SITE_NAME) and remove TC_ROOT_DIR and TC_SITE_NAME from the job script'])
+end
 
-if isempty(Root_Dir) || isempty(site_name)
-    error('Root_Dir and site_name must be set in section 1 of the launcher, or with TC_ROOT_DIR and TC_SITE_NAME')
+if isempty(Site_Dir)
+    error('Site_Dir must be set in section 1 of the launcher, or with TC_SITE_DIR in the job script')
 elseif ~isfolder(Site_Dir)
-    error('Site folder not found: %s (Root_Dir = %s, site_name = %s)', Site_Dir, Root_Dir, site_name)
+    error('Site folder (Site_Dir) not found: %s', Site_Dir)
 end
 fprintf('Site folder: %s\n', Site_Dir);
 
@@ -106,10 +105,12 @@ if ~isfile(Directories.config); error('Config file not found: %s', Directories.c
 fprintf('Config file: %s\n', Directories.config);
 run(Directories.config); % defines CONFIG_vals
 
-% Safeguard: the config must belong to this site (catches a config of another site)
-if isfield(CONFIG_vals,'Site_name') && ~strcmp(CONFIG_vals.Site_name, site_name)
-    error('The config is for site %s, but site_name is %s: %s', CONFIG_vals.Site_name, site_name, Directories.config)
+% Site name: from the config (used in file names, e.g. <site_name>_POINTS.csv, and in outputs)
+if ~isfield(CONFIG_vals,'Site_name') || isempty(CONFIG_vals.Site_name)
+    error('CONFIG_vals.Site_name is not set in the config: %s', Directories.config)
 end
+site_name = char(CONFIG_vals.Site_name);
+fprintf('Site name: %s\n', site_name);
 
 % Folder of the T&C code (REPO_Dir): Functions/, T&C_Code/ and Forcing/ are added to the
 % path in section 3. First found of:
