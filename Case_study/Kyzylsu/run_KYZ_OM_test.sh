@@ -16,14 +16,13 @@ unset SLURM_EXPORT_ENV
 
 # Settings read by Launcher_Dev_Distributed.m (they replace the values set in the launcher and the config)
 export TC_REPO_DIR=/nfs/scistore18/pelligrp/ajoubert/TeC_Source_Code   # T&C code (replaces CONFIG_vals.REPO_Dir)
-export TC_ROOT_DIR=$TC_REPO_DIR/Case_study                              # Working directory: folder of the site folders
-export TC_SITE_NAME=Kyzylsu                                             # Site folder: $TC_ROOT_DIR/$TC_SITE_NAME
+export TC_SITE_DIR=$TC_REPO_DIR/Case_study/Kyzylsu                      # Working directory: the site folder (Parameters/, GeoData/, Forcing/)
 export TC_OUTPUT_DIR=/nfs/scistore18/pelligrp/ajoubert/TC_outputs/Kyzylsu # Outputs: $TC_OUTPUT_DIR/<Run_Folder> (replaces CONFIG_vals.Output_Dir)
-# export TC_CONFIG=Site_Config_Run03.m   # Optional: another config in $TC_ROOT_DIR/$TC_SITE_NAME/Parameters/
+# export TC_CONFIG=Site_Config_Run03.m   # Optional: another config in $TC_SITE_DIR/Parameters/
 #                                          (default Site_Config_TC.m)
 
 echo "Job $SLURM_JOB_ID on $(hostname), $SLURM_CPUS_PER_TASK cores, started $(date)"
-echo "Site: $TC_ROOT_DIR/$TC_SITE_NAME, config: ${TC_CONFIG:-Site_Config_TC.m}, outputs: $TC_OUTPUT_DIR"
+echo "Site: $TC_SITE_DIR, config: ${TC_CONFIG:-Site_Config_TC.m}, outputs: $TC_OUTPUT_DIR"
 
 ref=$(sed -n 's/^ref: //p' .git/HEAD)
 echo "Code: ${ref#refs/heads/}, commit $(cat .git/$ref 2>/dev/null || grep " $ref\$" .git/packed-refs | cut -c1-40)"
