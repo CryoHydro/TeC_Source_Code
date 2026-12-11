@@ -1,0 +1,7 @@
+# Code owners of TeC_Source_Code
+# GitHub requests a review from these people on every pull request into main;
+# with "Require review from Code Owners" in the ruleset, one of them must approve.
+# Lines further down override earlier ones for matching paths, e.g.
+#   /Kyzylsu/   @username
+
+*   @CatFyffe @achillejouberton
