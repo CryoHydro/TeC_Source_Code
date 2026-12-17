@@ -43,11 +43,7 @@ CONFIG_vals.OPT_Veg_Param = 1; % Vegetation parameters (Ccrown, Cwat, Crock, Cur
                                % 1 = one value per landcover type (change the values in VPAR_T directly),
                                % 2 = gridded and variable per landcover (grids in the dtm_file; VPAR_T still
                                %     needed for the Veg_type names, but its values are not used)
-CONFIG_vals.OPT_Decouple  = 1; % Glacier cooling effect on air temperature, over clean ice only: 0 = off,
-                               % 1 = Shaw et al. (2025) (needs ModelCoefficients_Decoupling.mat and the FPL grid),
-                               % 2 = bias TmodB where Ta > 0,
-                               % 3 = bias TmodB, then multiplier TmodM where Ta > 0
-                               %     (TmodB, TmodM in Options_and_NoVegParams.xlsx)
+% Glacier cooling of the air temperature: OPT_Decouple in Options_and_NoVegParams.xlsx
 							   
 CONFIG_vals.OPT_MPType = "POI"; %If using "multipoint' type of Multipoint run (not "point') can choose type of points to run, POI = points of interest, 
                                %"CLUSTER" = cluster points, "ALL" = all points. These should be give in the
