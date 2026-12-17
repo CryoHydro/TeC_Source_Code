@@ -899,7 +899,7 @@ for t = t_start:N_time_step
         if max(U_Sm(:,MASKn==1),[],'all')>1
             U_Sm = U_Sm./100; % Turn % into fraction
         end
-        U_Sm(U_Sm>1) = 1; U_Sm(U_Sm<0) = 0; % Between 0 and 100%
+        U_Sm(U_Sm>1) = 1; U_Sm(U_Sm<2) = 2; % Between 2 and 100%
         Ws_Sm(Ws_Sm < 0.01) = 0.01; % To prevent 0 turbulent fluxes
         Pr_Sm(Pr_Sm < 0) = 0; % No negative precipitation
         if max(Pre_Sm(:,MASKn==1),[],'all')>10000
