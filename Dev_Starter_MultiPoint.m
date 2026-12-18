@@ -17,50 +17,91 @@ This code launches the Point Scale version of TC model.
 %Note 23...... is x/Lon in UTM and 89....... is y/Lat in UTM
 % Latitute is -9......... and Longitute is -77.......
 %==========================================================================
-%% SITE SETUP
+%% CLEAR WORKSPACE
 %==========================================================================
+clc; clear;
 
-site_num_list = [1 2 3 4]; %Please number sequentially
-site_name_list = {'Shallap' 'Torre_Orsina' 'Pasterze' 'Kyzylsu'};
-num_sites = size(site_num_list,2);
-site_num = 1; %Choose site to run, this then selects the correct site directories
-site_name = site_name_list{site_num};
+%% 1. SITE SETUP
+%==========================================================================
+% Site folder, given here OR in the HPC job script (the job script wins):
+%   Site_Dir : working directory = the site folder, which contains the inputs
+%              Parameters/, GeoData/, Forcing/ and Clusters/
+% The folder name can be anything (e.g. Pasterze_250m): the site name (site_name) is
+% read from CONFIG_vals.Site_name in <Site_Dir>/Parameters/Site_Config_TC.m (section 2).
+%
+% In an HPC job script (bash), before starting matlab:
+%   export TC_SITE_DIR=/path/to/TC_setups/Kyzylsu
+
+Site_Dir = 'B:\home\Projects\MountAInWater\Modelling\TC_setups\Pasterze'; % Working directory (site folder)
+
+% Value from the job script, if given there (getenv returns '' when a variable is not set)
+if ~isempty(getenv('TC_SITE_DIR')); Site_Dir = getenv('TC_SITE_DIR'); end
+
+if isempty(Site_Dir)
+    error('Site_Dir must be set in section 1 of the launcher, or with TC_SITE_DIR in the job script')
+elseif ~isfolder(Site_Dir)
+    error('Site folder (Site_Dir) not found: %s', Site_Dir)
+end
+fprintf('Site folder: %s\n', Site_Dir);
 
 % Choose point or multipoint
 %--------------------------------------------------------------------------
 IniCond.mode = "point";
 
 % if point mode, then select the point
-selected_ID = 5; %(only if running on laptop, SLURM can be used to state when using HPC) 
+selected_ID = 5; % ID of the point in <site_name>_POINTS.csv (only if running on laptop, SLURM can be used to state when using HPC) 
 
-%===================================================
-%% Load config info
-%==================================================
-
-% Sub-path for Config file
+%% 2. CONFIGURATION
+%==========================================================================
 % Config file: plain MATLAB script that defines the structure CONFIG_vals.
-% Another file can be chosen without editing this launcher, e.g. in an HPC job script:
-%   export TC_CONFIG=Kyzylsu/Parameters/Site_Config_Run03.m
+% By default <Site_Dir>/Parameters/Site_Config_TC.m. Another config of the same site
+% (e.g. to run several configs in parallel on the HPC) can be chosen in the job script:
+%   export TC_CONFIG=Site_Config_Run03.m           (file name: searched in <Site_Dir>/Parameters/)
+%   export TC_CONFIG=/path/to/Site_Config_Run03.m  (or a full path)
 Directories.config = getenv('TC_CONFIG');
+
 if isempty(Directories.config)
-    Directories.config = ['Case_study/' site_name '/Parameters/Site_Config_TC.m'];
+    Directories.config = fullfile(Site_Dir,'Parameters','Site_Config_TC.m'); % default config
+elseif isempty(fileparts(Directories.config))
+    Directories.config = fullfile(Site_Dir,'Parameters',Directories.config); % file name only: in the site's Parameters/
 end
 if ~isfile(Directories.config); error('Config file not found: %s', Directories.config); end
+
 fprintf('Config file: %s\n', Directories.config);
 run(Directories.config); % defines CONFIG_vals
 
-IniCond.DeltaGMT = CONFIG_vals.DeltaGMT; %Define change from GMT
-IniCond.run_folder = CONFIG_vals.Run_Folder; %Define folder to save outputs
+% Site name: from the config (used in file names, e.g. <site_name>_POINTS.csv, and in outputs)
+if ~isfield(CONFIG_vals,'Site_name') || isempty(CONFIG_vals.Site_name)
+    error('CONFIG_vals.Site_name is not set in the config: %s', Directories.config)
+end
+site_name = char(CONFIG_vals.Site_name);
+fprintf('Site name: %s\n', site_name);
+
+% Folder of the T&C code (REPO_Dir). First found of:
+%   1. job script: export TC_REPO_DIR=/path/to/TeC_Source_Code
+%   2. config:     CONFIG_vals.REPO_Dir
+%   3. the folder of this launcher (it normally sits in the repository)
+%   4. the current folder (when the code is pasted in the command window, case 3 is empty)
+REPO_Dir = getenv('TC_REPO_DIR');
+if isempty(REPO_Dir) && isfield(CONFIG_vals,'REPO_Dir'); REPO_Dir = CONFIG_vals.REPO_Dir; end
+if isempty(REPO_Dir); REPO_Dir = fileparts(mfilename('fullpath')); end
+if isempty(REPO_Dir); REPO_Dir = pwd; end
+if ~isfolder(fullfile(REPO_Dir,'T&C_Code')); error('REPO_Dir is not the T&C repository (no T&C_Code folder): %s', REPO_Dir); end
+fprintf('T&C code: %s\n', REPO_Dir);
+
+IniCond.DeltaGMT = CONFIG_vals.DeltaGMT; % Define change from GMT
+IniCond.run_folder = CONFIG_vals.Run_Folder; % Define folder to save outputs
 IniCond.SITE = site_name;
 
-%%======================================================================
-% Model structure choices
-%========================================================================
-%Choose type of forcing, 1= from AWS which is distributed, 2= fully gridded
-if CONFIG_vals.forc_function == "forcing_station_lapse"
-    OPT_Forcing=1;
-elseif CONFIG_vals.forc_function == "forcing_gridded"
-    OPT_Forcing=2;
+%% 2.1 Model structure choices
+%--------------------------------------------------------------------------
+% Forcing: CONFIG_vals.forc_function, same setting as the distributed launcher.
+% The multipoint version supports two of them (OPT_Forcing is only used internally):
+switch char(CONFIG_vals.forc_function)
+    case 'forcing_station_lapse'; OPT_Forcing = 1; % one station + lapse rates
+    case 'forcing_gridded';       OPT_Forcing = 2; % one forcing file per point
+    otherwise
+        error('forc_function = ''%s'' is not available in the multipoint launcher (forcing_station_lapse or forcing_gridded)', char(CONFIG_vals.forc_function))
 end
 
 OPT_Veg_Param = CONFIG_vals.OPT_Veg_Param; %Choose if vegetation parameters (for Ccrown, Cwat, Crock, Curb, Cbare) are one value per landcover type (1), or gridded and variable per landcover (2). 
@@ -68,47 +109,52 @@ OPT_Veg_Param = CONFIG_vals.OPT_Veg_Param; %Choose if vegetation parameters (for
 %dtm_file. Note for 2 you still need the table to read the Veg_type names
 %but the values are not used. 
 
-%% DIRECTORIES - ALL RELATIVE - NO NEED TO UPDATE 
+%% 3. DIRECTORIES
 %==========================================================================
 % All paths are here
-%=========================================================================
+%==========================================================================
 
-% Sub-path for outputs
-Directories.save = ['Outputs/PointScale/' IniCond.run_folder '/'];  %Do we make this site specific?
+% Outputs: <Output_Dir>/PointScale/<Run_Folder>/, Output_Dir from the job script, else the
+% config, else <Site_Dir>/Outputs. The PointScale level keeps these outputs apart from a
+% distributed run that uses the same config (same Output_Dir and Run_Folder).
+Output_Dir = fullfile(Site_Dir,'Outputs'); % Default case
+if isfield(CONFIG_vals,'Output_Dir') && ~isempty(CONFIG_vals.Output_Dir); Output_Dir = CONFIG_vals.Output_Dir; end
+if ~isempty(getenv('TC_OUTPUT_DIR')); Output_Dir = getenv('TC_OUTPUT_DIR'); end
+
+Directories.save = [fullfile(Output_Dir,'PointScale',IniCond.run_folder) filesep]; % ends with a separator
+fprintf('Outputs: %s\n', Directories.save);
 
 % Sub-path for forcings
-Directories.forc = ['Case_study/' site_name '/Forcing']; 
+Directories.forc = fullfile(Site_Dir,'Forcing');
 
 if OPT_Forcing == 1
-    Directories.forc_meteo = [Directories.forc '/' CONFIG_vals.forc_meteo_file]; meteo_name = CONFIG_vals.forc_meteo_name;
-    ta_lapse_file = CONFIG_vals.ta_lapse_file;  ta_lapse_name = CONFIG_vals.ta_lapse_name; %These are lapse rates per hour and month, in a table with a column with hour, a column with month, and a column with lapse rates (positive values)
-    pr_lapse_file = CONFIG_vals.pr_lapse_file;  pr_lapse_name = CONFIG_vals.pr_lapse_name; %This is a structure Pr_lapse(m).month where each month has a linear model
-    Meteo_el = CONFIG_vals.Meteo_el; %Elevation of station, used if OPT_forcing = 1
+    Directories.forc_meteo = fullfile(Directories.forc, CONFIG_vals.forc_meteo_file); meteo_name = CONFIG_vals.forc_meteo_name;
+    ta_lapse_file = CONFIG_vals.ta_lapse_file;  ta_lapse_name = CONFIG_vals.ta_lapse_name; % These are lapse rates per hour and month, in a table with a column with hour, a column with month, and a column with lapse rates (positive values)
+    pr_lapse_file = CONFIG_vals.pr_lapse_file;  pr_lapse_name = CONFIG_vals.pr_lapse_name; % This is a structure Pr_lapse(m).month where each month has a linear model
+    Meteo_el = CONFIG_vals.Meteo_el; %Elevation of station, used if OPT_Forcing = 1
 elseif OPT_Forcing == 2
-    Directories.forc_meteo = [Directories.forc '/Clusters/biasCorrected/'];
-    Directories.forc_meteoOD = [Directories.forc '/Clusters/downscaled/'];
+    Directories.forc_meteo   = [fullfile(Directories.forc,'Clusters','biasCorrected') filesep]; % ends with a separator
+    Directories.forc_meteoOD = [fullfile(Directories.forc,'Clusters','downscaled') filesep];
 end
 
 % Parameters
-Directories.Vegpar = ['Case_study/' site_name '/Parameters/Parameters_TC.xlsx']; 
-Directories.Optpar = ['Case_study/' site_name '/Parameters/Options_and_NoVegParams.xlsx'];
-Directories.VPAR = ['Case_study/' site_name,'/Parameters/VPAR_T.xlsx'];
+Directories.Vegpar = fullfile(Site_Dir,'Parameters','Parameters_TC.xlsx');
+Directories.Optpar = fullfile(Site_Dir,'Parameters','Options_and_NoVegParams.xlsx');
+Directories.VPAR = fullfile(Site_Dir,'Parameters','VPAR_T.xlsx');
 
 % Preprocessing information
-Directories.PreProc = ['Case_study/' site_name '/GeoData/' CONFIG_vals.PreProc_folder '/']; 
+Directories.PreProc = [fullfile(Site_Dir,'GeoData',CONFIG_vals.PreProc_folder) filesep]; % ends with a separator
 dtm_file = CONFIG_vals.dtm_file;
 
-% Sub-path points of interest for discharge and multipoints
-%Directories.POIs = [site_name '/Preprocessing/OUTPUTS/']; %POI_dtm_Site_50m.txt
-%Directories.Multi = [site_name '/Multipoint/' site_name '_MultiPoints.txt'];
+% Table of points, can be POI, CLUSTER or both
+Directories.Points = fullfile(Site_Dir,'Clusters',[site_name '_POINTS.csv']);
 
 % Dependencies
-addpath(genpath('Functions')); %Location of additional functions
-addpath(genpath(['Case_study/' site_name '/Forcing'])); % Add path to Ca_Data
-%addpath(genpath([site_name '/Preprocessing/OUTPUTS'])); % Where are distributed model set-up files 
-addpath(genpath('T&C_Code')); %T&C source code 
-addpath(genpath('Outputs'));
-
+addpath(REPO_Dir); % Dev_run_Point_Pro, Multipoint_INIT_DEV, PARAMETERS_SOIL_DEV
+addpath(genpath(fullfile(REPO_Dir,'Functions'))); % Additional functions
+addpath(genpath(fullfile(Site_Dir,'Forcing'))); % Site forcing files (Ca_Data, lapse rates)
+addpath(genpath(fullfile(REPO_Dir,'T&C_Code'))); % T&C source code
+addpath(fullfile(REPO_Dir,'Forcing')); % Forcing steps common to all forcing options (forcing_*.m)
 
 % Modelling period and time
 %--------------------------------------------------------------------------
@@ -128,7 +174,7 @@ clear YE MO DA HO MI SE
 
 %% CHECK ALL ARE NEEDED!
 
-if ~exist(strcat('./',Directories.save), 'dir') %Note need to add ./ so looks in the subfolder, not on any path
+if ~isfolder(Directories.save)
     disp('Folders do not exist for outputs. Creating new folders')
     mkdir(Directories.save); 
     mkdir([Directories.save '1_Hourly/']); 
@@ -147,7 +193,8 @@ disp('Directories and folders done')
 
 % Points of interest
 %--------------------------------------------------------------------------
-POI = readtable(['Case_study/' site_name '/Clusters/' site_name '_POINTS.csv']); %import table with points info
+if ~isfile(Directories.Points); error('Points file not found: %s', Directories.Points); end
+POI = readtable(Directories.Points); %import table with points info
 UTM_zone = CONFIG_vals.UTM_zone;
 
 %PLEASE NOTE: ELEV as taken in within this file and H_DEB, are those

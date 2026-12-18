@@ -14,7 +14,7 @@
 %   - Dew point temperature: from distributed Ta and uniform RH, same
 %     formula as the former launcher
 % Temperature modification over clean ice (Tmods = 0 in the former launcher)
-% is left to the launcher (OPT_Tmod in Options_and_NoVegParams.xlsx).
+% is left to the launcher (OPT_Decouple in Options_and_NoVegParams.xlsx).
 %
 % Called by Launcher_Dev_Distributed.m:
 %   Forc_data = Kyzylsu_forcing('load', forc_dir)
